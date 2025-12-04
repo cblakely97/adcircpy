@@ -149,6 +149,14 @@ class Stations:
             with open(path, 'w') as output_file:
                 output_file.write(str(self))
 
+def format_namelist_value(value):
+    # convert python values to correct Fortran namelist syntax
+    if isinstance(value, bool):
+        return 'T' if value else 'F'
+    elif isinstance(value,str):
+        return f'"{value}"'
+    else:
+        return str(value)
 
 class Fort15:
     def __init__(self, mesh: AdcircMesh = None):
@@ -558,13 +566,14 @@ class Fort15:
         )
         del self._outputs
 
+        f.append
+
         for name, namelist in self.namelists.items():
-            f.append(
-                f'&{name} '
-                + ', '.join([f'{key}={value}' for key, value in namelist.items()])
-                + ' \\'
-            )
-        f.append("")
+            f.append("!")
+            f.append(f'&{name}')
+            for key,value in namelist.items():
+                f.append(f"     {key} = {format_namelist_value(value)},")
+            f.append("/")
         return '\n'.join(f)
 
     def write(self, runtype: str, path: PathLike, overwrite: bool = False):
@@ -627,19 +636,19 @@ class Fort15:
         namelists = {}
         if self.NRS in [1, 3, 4, 5]:
             namelists['SWANOutputControl'] = {
-                'SWAN_OutputHS': 'False',
-                'SWAN_OutputDIR': 'False',
-                'SWAN_OutputTM01': 'False',
-                'SWAN_OutputTPS': 'False',
-                'SWAN_OutputWIND': 'False',
-                'SWAN_OutputTM02': 'False',
-                'SWAN_OutputTMM10': 'False',
+                'SWAN_OutputHS': False,
+                'SWAN_OutputDIR': False,
+                'SWAN_OutputTM01': False,
+                'SWAN_OutputTPS': False,
+                'SWAN_OutputWIND': False,
+                'SWAN_OutputTM02': False,
+                'SWAN_OutputTMM10': False,
             }
         namelists['metControl'] = {
             'WindDragLimit': 2.5e-03,
             'DragLawString': 'default',
-            'outputWindDrag': 'F',
-            'invertedBarometerOnElevationBoundary': 'T',
+            'outputWindDrag': False,
+            'invertedBarometerOnElevationBoundary': True,
         }
 
         # Handle user-defined namelist values/additions
